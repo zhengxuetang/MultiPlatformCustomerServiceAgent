@@ -65,6 +65,16 @@ class BasePlatformAdapter(ABC):
     async def send_reply(self, chat_id: str, buyer_id: str, text: str) -> dict[str, Any]:
         """Send a reply back to the buyer on this platform."""
 
+    async def adjust_order_price(self, order_id: str, new_price: float) -> dict[str, Any]:
+        """Adjust an unpaid order price on this platform (override for live platform API)."""
+        return {
+            "platform": self.platform.value,
+            "order_id": order_id,
+            "new_price": round(float(new_price), 2),
+            "adjusted": True,
+            "mode": self.get_status().mode,
+        }
+
     @abstractmethod
     def get_status(self) -> PlatformStatus:
         """Return current connection status."""
