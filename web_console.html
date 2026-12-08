@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多平台智能客服控制台 · 极简白昼</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-fg: #ffffff;
+      --ok-bg: #dcfce7;
+      --ok-fg: #15803d;
+      --warn-bg: #fef3c7;
+      --warn-fg: #b45309;
+      --manual-bg: #fee2e2;
+      --manual-fg: #b91c1c;
+      --msg-user-border: #e2e8f0;
+      --msg-ai-bg: #eff6ff;
+      --msg-ai-border: #bfdbfe;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 20px 36px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    h1 { margin: 0; font-size: 1.28rem; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .status-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .status-card[data-platform="xianyu"] { border-top-color: #eab308; }
+    .status-card[data-platform="taobao"] { border-top-color: #f97316; }
+    .status-card[data-platform="pinduoduo"] { border-top-color: #ef4444; }
+    .status-card[data-platform="doudian"] { border-top-color: #0ea5e9; }
+
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-manual { background: var(--manual-bg); color: var(--manual-fg); }
+    .meta { color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text);
+    }
+    button:hover { border-color: var(--accent); }
+    button.active, button.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .conv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    .conv-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .conv-item:hover { border-color: var(--accent); }
+    .conv-item.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .conv-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+    }
+
+    .chat-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--surface-alt);
+      min-height: 250px;
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 10px;
+      max-width: 80%;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .msg.user {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--msg-user-border);
+    }
+    .msg.assistant {
+      align-self: flex-end;
+      background: var(--msg-ai-bg);
+      border: 1px solid var(--msg-ai-border);
+    }
+    .msg-role {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input, select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+    .grow { flex: 1; min-width: 140px; }
+    .sim-box {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 4px;
+    }
+    h3 { margin: 0 0 8px; font-size: 0.94rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>多平台智能客服控制台</h1>
+        <div class="sub">统一适配器架构：闲鱼（现有协议） + 淘宝 / 千牛 + 拼多多 + 抖店 / 飞鸽</div>
+      </div>
+      <button onclick="refreshAll()">刷新状态</button>
+    </header>
+
+    <section class="status-grid" id="status-grid"></section>
+
+    <main class="workspace">
+      <section class="panel">
+        <div class="tabs" id="platform-tabs">
+          <button class="active" onclick="selectFilter('all', this)">全部</button>
+          <button onclick="selectFilter('xianyu', this)">闲鱼</button>
+          <button onclick="selectFilter('taobao', this)">淘宝</button>
+          <button onclick="selectFilter('pinduoduo', this)">拼多多</button>
+          <button onclick="selectFilter('doudian', this)">抖店</button>
+        </div>
+        <div class="conv-list" id="conv-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="row" style="justify-content: space-between;">
+          <strong id="detail-title">请选择左侧会话，或在下方模拟买家消息</strong>
+          <button id="toggle-btn" style="display:none;" onclick="toggleManual()">切换接管模式</button>
+        </div>
+
+        <div class="chat-box" id="chat-box">
+          <div class="meta">暂无选中会话</div>
+        </div>
+
+        <div class="row">
+          <input class="grow" id="manual-reply-input" type="text" placeholder="人工客服回复内容..." />
+          <button class="primary" onclick="sendManualReply()">人工发送</button>
+        </div>
+
+        <div class="sim-box">
+          <h3>模拟四平台买家消息联调</h3>
+          <div class="row" style="margin-bottom: 8px;">
+            <select id="sim-platform">
+              <option value="taobao">淘宝 / 千牛</option>
+              <option value="pinduoduo">拼多多</option>
+              <option value="doudian">抖店 / 飞鸽</option>
+              <option value="xianyu">闲鱼</option>
+            </select>
+            <input id="sim-chat-id" type="text" value="chat-1001" placeholder="会话ID" style="width:110px;" />
+            <input id="sim-item-title" type="text" value="机械键盘" placeholder="商品名称" style="width:120px;" />
+            <input id="sim-item-price" type="number" value="199" placeholder="价格" style="width:80px;" />
+          </div>
+          <div class="row">
+            <input class="grow" id="sim-text" type="text" value="老板这把键盘能便宜点吗？" placeholder="输入模拟买家消息..." />
+            <button class="primary" onclick="simulateMessage()">发送模拟消息</button>
+          </div>
+          <div class="meta" id="sim-feedback" style="margin-top:6px;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentFilter = "all";
+    let selectedConv = null;
+
+    const PLATFORM_LABELS = {
+      xianyu: "闲鱼",
+      taobao: "淘宝",
+      pinduoduo: "拼多多",
+      doudian: "抖店",
+    };
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    async function loadStatuses() {
+      const res = await fetch("/api/status");
+      const list = await res.json();
+      document.getElementById("status-grid").innerHTML = list.map((s) => `
+        <div class="status-card" data-platform="${esc(s.platform)}">
+          <div class="status-top">
+            <strong>${esc(s.display_name)}</strong>
+            <span class="badge ${s.connected ? 'badge-ok' : 'badge-warn'}">
+              ${s.connected ? '在线' : '待配置'} (${esc(s.mode)})
+            </span>
+          </div>
+          <div class="meta">${esc(s.note)}</div>
+          ${s.last_heartbeat ? `<div class="meta">最近同步: ${esc(s.last_heartbeat)}</div>` : ''}
+        </div>
+      `).join("");
+    }
+
+    async function loadConversations() {
+      const q = currentFilter === "all" ? "" : `?platform=${encodeURIComponent(currentFilter)}`;
+      const res = await fetch(`/api/conversations${q}`);
+      const list = await res.json();
+      const el = document.getElementById("conv-list");
+      if (!list.length) {
+        el.innerHTML = '<div class="meta">暂无会话记录，可在右侧发送模拟买家消息测试。</div>';
+        return;
+      }
+      el.innerHTML = list.map((c) => {
+        const isSel = selectedConv && selectedConv.platform === c.platform && selectedConv.chat_id === c.chat_id;
+        return `
+          <div class="conv-item ${isSel ? 'selected' : ''}" onclick='openConversation("${esc(c.platform)}", "${esc(c.chat_id)}")'>
+            <div class="conv-head">
+              <strong>[${esc(PLATFORM_LABELS[c.platform] || c.platform)}] ${esc(c.item_title || c.chat_id)}</strong>
+              <span class="badge ${c.manual_mode ? 'badge-manual' : 'badge-ok'}">
+                ${c.manual_mode ? '人工接管' : 'AI 值守'}
+              </span>
+            </div>
+            <div class="meta">${esc(c.last_message)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function openConversation(platform, chatId) {
+      selectedConv = { platform, chat_id: chatId };
+      const res = await fetch(`/api/conversations/${encodeURIComponent(platform)}/${encodeURIComponent(chatId)}`);
+      const data = await res.json();
+      document.getElementById("detail-title").textContent =
+        `[${PLATFORM_LABELS[platform] || platform}] 会话 ${chatId} · ${data.manual_mode ? '人工接管中' : 'AI 自动值守中'}`;
+      const btn = document.getElementById("toggle-btn");
+      btn.style.display = "inline-block";
+      btn.textContent = data.manual_mode ? "切回 AI 值守" : "切换为人工接管";
+
+      const box = document.getElementById("chat-box");
+      const msgs = (data.messages || []).filter((m) => m.role === "user" || m.role === "assistant");
+      if (!msgs.length) {
+        box.innerHTML = '<div class="meta">暂无对话消息</div>';
+      } else {
+        box.innerHTML = msgs.map((m) => `
+          <div class="msg ${m.role}">
+            <div class="msg-role">${m.role === 'user' ? '买家' : '客服 / AI'}</div>
+            <div>${esc(m.content)}</div>
+          </div>
+        `).join("");
+        box.scrollTop = box.scrollHeight;
+      }
+      loadConversations();
+    }
+
+    async function toggleManual() {
+      if (!selectedConv) return;
+      await fetch(`/api/conversations/${encodeURIComponent(selectedConv.platform)}/${encodeURIComponent(selectedConv.chat_id)}/toggle`, {
+        method: "POST",
+      });
+      await openConversation(selectedConv.platform, selectedConv.chat_id);
+    }
+
+    async function sendManualReply() {
+      if (!selectedConv) return;
+      const input = document.getElementById("manual-reply-input");
+      const text = input.value.trim();
+      if (!text) return;
+      await fetch(`/api/conversations/${encodeURIComponent(selectedConv.platform)}/${encodeURIComponent(selectedConv.chat_id)}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      input.value = "";
+      await openConversation(selectedConv.platform, selectedConv.chat_id);
+    }
+
+    async function simulateMessage() {
+      const platform = document.getElementById("sim-platform").value;
+      const chat_id = document.getElementById("sim-chat-id").value.trim() || "chat-1001";
+      const item_title = document.getElementById("sim-item-title").value.trim() || "测试商品";
+      const item_price = Number(document.getElementById("sim-item-price").value || 0);
+      const text = document.getElementById("sim-text").value.trim();
+      if (!text) return;
+
+      const res = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          platform,
+          chat_id,
+          buyer_id: `buyer-${platform}`,
+          item_id: `item-${platform}-1`,
+          item_title,
+          item_price,
+          text,
+        }),
+      });
+      const data = await res.json();
+      document.getElementById("sim-feedback").textContent = data.replied
+        ? (data.reply_source === "fallback"
+            ? `⚠️ 模型调用失败，已降级为本地兜底规则回复: ${data.reply}`
+            : `DeepSeek AI 回复成功 (${data.reply_source || 'llm'}): ${data.reply}`)
+        : `未自动回复: ${data.reason || '已忽略'}`;
+      await openConversation(platform, chat_id);
+    }
+
+    function selectFilter(platform, btn) {
+      currentFilter = platform;
+      document.querySelectorAll("#platform-tabs button").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      loadConversations();
+    }
+
+    async function refreshAll() {
+      await loadStatuses();
+      await loadConversations();
+      if (selectedConv) {
+        await openConversation(selectedConv.platform, selectedConv.chat_id);
+      }
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
